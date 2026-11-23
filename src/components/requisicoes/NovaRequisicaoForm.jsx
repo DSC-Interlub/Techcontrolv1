@@ -242,18 +242,21 @@ export default function NovaRequisicaoForm({ colaborador, onSuccess, onCancel })
               <Input
                 required
                 className="mt-1"
-                placeholder="Ex: Notebook Dell Inspiron 15, Cadeira Ergonômica"
+                placeholder="Descreva o item com precisão (Ex: Folha Sulfite A4, Notebook Dell, Cadeira Giratória)"
                 value={formData.item}
                 onChange={e => set('item', e.target.value)}
               />
+              <p className="text-[11px] text-muted-foreground mt-1">
+                Evite nomes genéricos como "Material de escritório" ou "Peça". Especifique o que precisa ser comprado.
+              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label>Material (opcional)</Label>
+                <Label>Material / Especificação (opcional)</Label>
                 <Input
                   className="mt-1"
-                  placeholder="Ex: Aço, Plástico, Alumínio, Madeira, Tecido"
+                  placeholder="Ex: Sulfite 75g (Chamex), Aço, Plástico, Madeira"
                   value={formData.material}
                   onChange={e => set('material', e.target.value)}
                 />

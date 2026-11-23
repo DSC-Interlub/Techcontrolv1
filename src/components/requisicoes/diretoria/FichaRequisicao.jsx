@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { X, Check, Loader2 } from "lucide-react";
+import { X, Check, Loader2, Package } from "lucide-react";
 import GradeAnexos from "./GradeAnexos";
 import LinhaDoTempo from "./LinhaDoTempo";
 import { formatarBRL, calcularTeto, formatarDataHora } from "./utils";
@@ -70,6 +70,27 @@ export default function FichaRequisicao({
           <SheetTitle className="text-xl font-semibold text-foreground leading-snug">
             {requisicao.item}
           </SheetTitle>
+
+          {/* Destaque do Material / Especificação */}
+          {(requisicao.material || requisicao.cor) && (
+            <div className="mt-2.5 p-2.5 rounded-lg bg-blue-50/90 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 flex items-start gap-2">
+              <Package className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+              <div className="text-xs">
+                <span className="font-semibold text-blue-900 dark:text-blue-200 uppercase tracking-wide block text-[10px]">
+                  Material Especificado
+                </span>
+                <span className="text-sm font-bold text-blue-950 dark:text-blue-100">
+                  {requisicao.material || "Não informado"}
+                </span>
+                {requisicao.cor && (
+                  <span className="text-xs text-blue-800 dark:text-blue-300 ml-1.5 font-medium">
+                    (Cor: {requisicao.cor})
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
           <SheetDescription className="sr-only">
             Detalhes e histórico da requisição de compras
           </SheetDescription>
@@ -86,6 +107,18 @@ export default function FichaRequisicao({
               <dt className="text-muted-foreground">Pedido por</dt>
               <dd className="font-medium text-foreground">
                 {requisicao.colaborador_nome} · {requisicao.colaborador_area || "Geral"}
+              </dd>
+
+              <dt className="text-muted-foreground">Material / Item</dt>
+              <dd className="font-medium text-foreground">
+                {requisicao.material ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-200 border border-blue-200 dark:border-blue-800 font-semibold text-xs">
+                    {requisicao.material}
+                    {requisicao.cor ? ` · Cor: ${requisicao.cor}` : ""}
+                  </span>
+                ) : (
+                  <span>{requisicao.item}</span>
+                )}
               </dd>
 
               <dt className="text-muted-foreground">Quantidade</dt>

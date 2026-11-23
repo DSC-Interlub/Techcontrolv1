@@ -78,14 +78,34 @@ export default function ModalAprovacao({ requisicao, open, onClose, onConfirmar,
           </DialogTitle>
 
           <DialogDescription className="text-xs text-muted-foreground mt-1 leading-relaxed">
-            <strong className="text-foreground">{requisicao.item}</strong>
-            <span> · Qtd: {requisicao.quantidade} {requisicao.unidade_medida || "un"}</span>
-            <span> · Solicitante: {requisicao.colaborador_nome} ({requisicao.colaborador_area || "Geral"})</span>
+            <span className="text-sm font-semibold text-foreground">{requisicao.item}</span>
+            {requisicao.material && (
+              <span className="text-sm font-bold text-blue-700 dark:text-blue-400 ml-1.5">
+                · Material: {requisicao.material}
+              </span>
+            )}
+            {requisicao.cor && (
+              <span className="text-xs text-muted-foreground ml-1">
+                ({requisicao.cor})
+              </span>
+            )}
+            <div className="mt-1">
+              <span>Qtd: <strong>{requisicao.quantidade} {requisicao.unidade_medida || "un"}</strong></span>
+              <span> · Solicitante: <strong>{requisicao.colaborador_nome}</strong> ({requisicao.colaborador_area || "Geral"})</span>
+            </div>
           </DialogDescription>
         </DialogHeader>
 
         {/* Resumo financeiro do item */}
-        <div className="p-3 rounded-lg bg-muted/40 border text-xs space-y-1">
+        <div className="p-3 rounded-lg bg-muted/40 border text-xs space-y-1.5">
+          {requisicao.material && (
+            <div className="flex items-center justify-between pb-1.5 border-b">
+              <span className="text-muted-foreground">Material especificado:</span>
+              <span className="font-bold text-blue-900 dark:text-blue-200 bg-blue-50 dark:bg-blue-950/50 px-2 py-0.5 rounded border border-blue-200 dark:border-blue-800">
+                {requisicao.material}{requisicao.cor ? ` (${requisicao.cor})` : ''}
+              </span>
+            </div>
+          )}
           {isFase1 ? (
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Valor estimado / teto:</span>

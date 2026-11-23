@@ -27,6 +27,7 @@ export default function TabelaHistorico({ lista = [], onOpenFicha }) {
       if (!q) return true;
       const haystack = [
         r.item,
+        r.material,
         r.numero_requisicao,
         r.colaborador_nome,
         r.colaborador_area,
@@ -131,8 +132,14 @@ export default function TabelaHistorico({ lista = [], onOpenFicha }) {
                       <div className="font-semibold text-foreground text-sm leading-snug line-clamp-1" title={r.item}>
                         {r.item}
                       </div>
-                      <div className="text-xs text-muted-foreground font-mono mt-0.5">
-                        {r.numero_requisicao}
+                      <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5 flex-wrap">
+                        <span className="font-mono">{r.numero_requisicao}</span>
+                        {r.material && (
+                          <>
+                            <span>·</span>
+                            <span className="font-medium text-foreground">{r.material}</span>
+                          </>
+                        )}
                       </div>
                     </TableCell>
 

@@ -2,7 +2,7 @@ import React from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, ChevronRight, X, Check, Loader2 } from "lucide-react";
+import { AlertTriangle, ChevronRight, X, Check, Loader2, Package } from "lucide-react";
 import QuadroValores from "./QuadroValores";
 import GradeAnexos from "./GradeAnexos";
 import EtapasRequisicao from "./EtapasRequisicao";
@@ -77,7 +77,28 @@ export default function CartaoDecisao({
           <h2 className="text-xl font-semibold text-foreground tracking-tight leading-snug">
             {requisicao.item}
           </h2>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+
+          {/* Destaque do Material / Especificação */}
+          {(requisicao.material || requisicao.cor) && (
+            <div className="mt-2.5 p-3 rounded-lg bg-blue-50/90 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 flex items-start gap-2.5">
+              <Package className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+              <div className="text-sm">
+                <span className="font-semibold text-blue-900 dark:text-blue-200 block text-xs uppercase tracking-wider">
+                  Material / Produto Especificado
+                </span>
+                <span className="text-base font-bold text-blue-950 dark:text-blue-100">
+                  {requisicao.material || "Não informado"}
+                </span>
+                {requisicao.cor && (
+                  <span className="text-xs text-blue-800 dark:text-blue-300 ml-2 font-medium">
+                    (Cor: {requisicao.cor})
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
             <span>
               <strong>{requisicao.quantidade} {requisicao.unidade_medida || "unidade"}</strong>
             </span>

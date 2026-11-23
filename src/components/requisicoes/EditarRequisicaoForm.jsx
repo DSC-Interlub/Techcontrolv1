@@ -149,13 +149,16 @@ export default function EditarRequisicaoForm({ requisicao, onCancel, onSuccess }
           <CardContent className="pt-6 space-y-5">
             <div>
               <Label>Item / Produto <span className="text-red-500">*</span></Label>
-              <Input required className="mt-1" placeholder="Ex: Notebook Dell Inspiron 15" value={formData.item} onChange={e => set('item', e.target.value)} />
+              <Input required className="mt-1" placeholder="Descreva o item com precisão (Ex: Folha Sulfite A4, Notebook Dell)" value={formData.item} onChange={e => set('item', e.target.value)} />
+              <p className="text-[11px] text-muted-foreground mt-1">
+                Evite nomes genéricos como "Material de escritório" ou "Peça". Especifique o que precisa ser comprado.
+              </p>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label>Material (opcional)</Label>
-                <Input className="mt-1" placeholder="Ex: Aço, Plástico, Alumínio, Madeira" value={formData.material} onChange={e => set('material', e.target.value)} />
+                <Label>Material / Especificação (opcional)</Label>
+                <Input className="mt-1" placeholder="Ex: Sulfite 75g (Chamex), Aço, Plástico, Madeira" value={formData.material} onChange={e => set('material', e.target.value)} />
               </div>
               <div>
                 <Label>Cor (opcional)</Label>

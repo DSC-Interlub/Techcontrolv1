@@ -323,6 +323,7 @@ export default function PortalRequisicoes() {
     const q = buscaHistorico.toLowerCase();
     return (
       r.item?.toLowerCase().includes(q) ||
+      r.material?.toLowerCase().includes(q) ||
       r.numero_requisicao?.toLowerCase().includes(q) ||
       r.colaborador_nome?.toLowerCase().includes(q) ||
       r.colaborador_area?.toLowerCase().includes(q) ||
@@ -335,7 +336,7 @@ export default function PortalRequisicoes() {
     if (filtroStatusComprador !== "todos" && r.status !== filtroStatusComprador) return false;
     if (buscaComprador.trim()) {
       const q = buscaComprador.toLowerCase();
-      const matchItem = r.item?.toLowerCase().includes(q);
+      const matchItem = r.item?.toLowerCase().includes(q) || r.material?.toLowerCase().includes(q);
       const matchNum = r.numero_requisicao?.toLowerCase().includes(q);
       const matchSolic = r.colaborador_nome?.toLowerCase().includes(q);
       const matchArea = r.colaborador_area?.toLowerCase().includes(q);
@@ -818,6 +819,11 @@ function RequisicaoLista({
 
               <p className="font-semibold text-foreground text-sm md:text-base truncate">
                 {r.item}
+                {r.material && (
+                  <span className="font-normal text-muted-foreground ml-1.5">
+                    · {r.material}
+                  </span>
+                )}
               </p>
 
               {/* Informações da etapa pós-aprovação (SAP e Entrega) */}

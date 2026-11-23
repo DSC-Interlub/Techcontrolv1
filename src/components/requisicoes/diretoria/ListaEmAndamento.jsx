@@ -45,6 +45,11 @@ export default function ListaEmAndamento({ lista = [], onOpenFicha }) {
               <div className="min-w-0 flex-1">
                 <div className="font-semibold text-foreground text-sm sm:text-base leading-snug truncate" title={r.item}>
                   {r.item}
+                  {r.material && (
+                    <span className="font-normal text-muted-foreground ml-1.5">
+                      · {r.material}
+                    </span>
+                  )}
                 </div>
                 <div className="text-xs text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span className="font-mono">{r.numero_requisicao}</span>
