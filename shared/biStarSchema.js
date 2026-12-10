@@ -664,13 +664,16 @@ export function buildStarSchemaFromRaw(raw = {}) {
 
   // 4. dSalas
   const seenSalas = new Set();
+  const salaNameMap = new Map();
   const dSalas = [];
   for (const r of raw.salas || []) {
     if (!r?.id || seenSalas.has(String(r.id))) continue;
     seenSalas.add(String(r.id));
+    const nome = cleanStr(r.nome) || "Sala";
+    salaNameMap.set(String(r.id), nome);
     dSalas.push({
       id: String(r.id),
-      nome: cleanStr(r.nome) || "Sala",
+      nome,
       capacidade: toInt(r.capacidade),
       ativo: r.ativo !== false
     });
@@ -877,7 +880,7 @@ export function buildStarSchemaFromRaw(raw = {}) {
       id: String(r.id),
       data_date: dData,
       sala_id: r.sala_id ? String(r.sala_id) : null,
-      sala_nome: cleanStr(r.sala_nome) || "Sala",
+      sala_nome: cleanStr(r.sala_nome || (r.sala_id ? salaNameMap.get(String(r.sala_id)) : null)) || "Sala",
       colaborador_id: emailNorm ? (emailToColabId.get(emailNorm) || null) : null,
       solicitante_nome: cleanStr(r.solicitante_nome),
       solicitante_area: normalizarArea(r.solicitante_area),
@@ -908,7 +911,7 @@ export function buildStarSchemaFromRaw(raw = {}) {
       data_inicio_prevista: toDateOnly(r.data_inicio_prevista),
       data_fim_prevista: toDateOnly(r.data_fim_prevista),
       data_conclusao: toDateOnly(r.data_conclusao),
-      qtd_participantes: asArray(r.participantes).length,
+      qtd_participantes: asArray(r.participantes_ids || r.participantes).length,
       qtd_marcos: asArray(r.marcos).length
     }));
 
