@@ -134,7 +134,7 @@ export const MODULOS_BI = [
     sheetName: "Empresas_Terceiras",
     tableName: "empresas_terceiras",
     dateField: null,
-    orderBy: "nome",
+    orderBy: null,
     description: "Cadastro de prestadores e fornecedores de atendimento"
   },
 
