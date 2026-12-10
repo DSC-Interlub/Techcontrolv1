@@ -1110,7 +1110,7 @@ const MODEL_RELATIONSHIPS = [
   { name: "rel_compras_cc", from: "fRequisicoesCompra.centro_custo_codigo", to: "dCentrosCusto.codigo" },
   { name: "rel_compras_hist", from: "fRequisicoesHistorico.requisicao_id", to: "fRequisicoesCompra.id" },
 
-  { name: "rel_ativos_colaborador", from: "dAtivosTI.colaborador_id", to: "dColaboradores.id" },
+  { name: "rel_ativos_colaborador", from: "dAtivosTI.colaborador_id", to: "dColaboradores.id", isActive: false },
   { name: "rel_vistorias_data", from: "fVistoriasTI.data_avaliacao_date", to: "dCalendario.data" },
   { name: "rel_vistorias_ativo", from: "fVistoriasTI.equipamento_id", to: "dAtivosTI.id" },
   { name: "rel_tarefas_data", from: "fTarefasManutencao.data_criacao_date", to: "dCalendario.data" },
