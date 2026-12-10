@@ -265,6 +265,20 @@ def run_tests():
         page.locator("button:has-text('Gerar Link Automático')").click()
         page.locator("button:has-text('Baixar Script TMDL (.tmdl)')").wait_for(state="visible", timeout=5000)
 
+        with page.expect_download(timeout=15000) as zip_dl_info:
+            page.locator("button:has-text('Baixar Projeto Power BI Pronto (.zip)')").click()
+        zip_dl = zip_dl_info.value
+        zip_path = os.path.join(ARTIFACT_DIR, "teste_TechControl_PowerBI_Pronto.zip")
+        zip_dl.save_as(zip_path)
+        import zipfile
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            assert zf.testzip() is None, "ZIP gerado está corrompido!"
+            znames = zf.namelist()
+            assert "TechControl_BI/TechControl_BI.pbip" in znames, "Falta TechControl_BI.pbip no ZIP!"
+            assert "TechControl_BI/TechControl_BI.Report/definition/pages/p07pessoas/page.json" in znames, "Faltam as 7 abas PBIR no ZIP!"
+            assert "TechControl_BI/TechControl_BI.SemanticModel/definition/relationships.tmdl" in znames, "Faltam relacionamentos no ZIP!"
+        print(f"0a. Projeto Power BI ZIP validado ({len(znames)} arquivos)!")
+
         with page.expect_download(timeout=15000) as tmdl_dl_info:
             page.locator("button:has-text('Baixar Script TMDL (.tmdl)')").click()
         tmdl_dl = tmdl_dl_info.value

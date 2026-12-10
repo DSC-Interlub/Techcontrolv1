@@ -1095,7 +1095,11 @@ const MEASURES_BY_TABLE = {
     { name: "Custo Real Projetos", expr: "SUM('fProjetosTI'[custo_real])", fmt: "R$ #,##0.00" }
   ],
   dColaboradores: [
-    { name: "Colaboradores Ativos", expr: "CALCULATE(COUNTROWS('dColaboradores'), 'dColaboradores'[eh_ativo] = TRUE())", fmt: "#,##0" }
+    { name: "Colaboradores Ativos", expr: "CALCULATE(COUNTROWS('dColaboradores'), 'dColaboradores'[eh_ativo] = TRUE())", fmt: "#,##0" },
+    { name: "Colaboradores Desligados", expr: "CALCULATE(COUNTROWS('dColaboradores'), 'dColaboradores'[eh_ativo] = FALSE())", fmt: "#,##0" }
+  ],
+  fComunicados: [
+    { name: "Total Comunicados", expr: "COUNTROWS('fComunicados')", fmt: "#,##0" }
   ]
 };
 

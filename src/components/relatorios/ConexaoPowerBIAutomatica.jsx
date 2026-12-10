@@ -33,7 +33,8 @@ import {
   Code2,
   Loader2,
   Trash2,
-  Clock
+  Clock,
+  FolderArchive
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/components/ui/use-toast";
@@ -42,10 +43,10 @@ import {
   gerarScriptPowerQueryM,
   listarMedidasDAX
 } from "../../../shared/biStarSchema";
+import { gerarZipProjetoPowerBI } from "../../../shared/pbipGenerator";
 import { executarExtracaoStarSchemaBI } from "@/utils/exportarDadosBI";
 
-function downloadTextFile(filename, content) {
-  const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+function downloadBlobFile(filename, blob) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -54,6 +55,10 @@ function downloadTextFile(filename, content) {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+function downloadTextFile(filename, content) {
+  downloadBlobFile(filename, new Blob([content], { type: "text/plain;charset=utf-8" }));
 }
 
 const TTL_OPTIONS = [
@@ -179,6 +184,29 @@ export default function ConexaoPowerBIAutomatica() {
       });
     } finally {
       setExportingModelado(false);
+    }
+  };
+
+  const handleBaixarProjetoPbipZip = () => {
+    try {
+      const zipBytes = gerarZipProjetoPowerBI({
+        apiBaseUrl: apiEndpointBase,
+        token: statusData?.token || "SEU_TOKEN_AQUI"
+      });
+      downloadBlobFile(
+        "TechControl_PowerBI_Pronto.zip",
+        new Blob([zipBytes], { type: "application/zip" })
+      );
+      toast({
+        title: "Projeto Power BI completo (.zip) baixado!",
+        description: "Extraia a pasta, abra TechControl_BI.pbip e clique em Atualizar."
+      });
+    } catch (err) {
+      toast({
+        variant: "destructive",
+        title: "Erro ao gerar projeto .pbip",
+        description: err?.message || "Tente novamente."
+      });
     }
   };
 
@@ -409,19 +437,36 @@ export default function ConexaoPowerBIAutomatica() {
                 </div>
 
                 {/* Botões do Kit Pronto Power BI */}
-                <div className="pt-2 border-t flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                  <div className="text-xs text-muted-foreground">
-                    <strong className="text-foreground">Como montar o modelo pronto em 1 minuto:</strong> abra o Power BI Desktop
-                    em branco → clique em <strong className="text-foreground">Exibição TMDL</strong> (menu esquerdo) → cole o script
-                    abaixo → clique em <strong className="text-foreground">Aplicar</strong> e <strong className="text-foreground">Atualizar</strong>.
+                <div className="pt-3 border-t flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div className="text-xs text-muted-foreground space-y-0.5">
+                    <div>
+                      <strong className="text-foreground">Mais fácil (tudo pronto com 7 abas e gráficos):</strong> baixe o{" "}
+                      <strong className="text-foreground">Projeto Power BI Completo (.zip)</strong> → extraia a pasta → dê dois cliques em{" "}
+                      <code className="font-mono text-[11px]">TechControl_BI.pbip</code> → clique em{" "}
+                      <strong className="text-foreground">Atualizar</strong>.
+                    </div>
+                    <div className="text-[11px]">
+                      Ou use apenas o script <code className="font-mono">.tmdl</code> / Power Query M se preferir montar em um arquivo em branco.
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap gap-2 shrink-0">
                     <Button
                       type="button"
                       size="sm"
+                      onClick={handleBaixarProjetoPbipZip}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold gap-1.5 text-xs shadow-sm"
+                    >
+                      <FolderArchive className="w-3.5 h-3.5" />
+                      Baixar Projeto Power BI Pronto (.zip)
+                    </Button>
+
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
                       onClick={() => downloadTextFile("TechControl_Modelo_Completo.tmdl", tmdlCode)}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5 text-xs"
+                      className="gap-1.5 text-xs"
                     >
                       <Download className="w-3.5 h-3.5" />
                       Baixar Script TMDL (.tmdl)
