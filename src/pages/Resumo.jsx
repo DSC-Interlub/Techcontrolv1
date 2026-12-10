@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { FileSpreadsheet, Search, User, ExternalLink, Package } from "lucide-react";
+import { FileSpreadsheet, Search, User, ExternalLink, Package, Database } from "lucide-react";
+import ExportacaoGeralBI from "@/components/relatorios/ExportacaoGeralBI";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { createPageUrl } from "@/utils";
@@ -36,7 +37,7 @@ const findBestUserName = (names) => {
 
 export default function Resumo() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [viewTab, setViewTab] = useState("users");
+  const [viewTab, setViewTab] = useState("exportacao");
 
   const { data: pcsInternos = [] } = useQuery({
     queryKey: ['pcs_internos'],
@@ -227,19 +228,42 @@ export default function Resumo() {
   };
 
   return (
-    <div className="p-4 md:p-8 bg-gray-50 min-h-screen">
-      <div className="max-w-full mx-auto">
-        <div className="flex items-center gap-3 mb-8">
-          <div className="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center">
-            <FileSpreadsheet className="w-6 h-6 text-indigo-600" />
+    <div className="p-4 md:p-8 bg-background min-h-screen">
+      <div className="max-w-full mx-auto space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 bg-indigo-100 dark:bg-indigo-950 rounded-xl flex items-center justify-center">
+              <FileSpreadsheet className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
+            </div>
+            <div>
+              <h1 className="text-2xl md:text-3xl font-bold text-foreground">Relatórios &amp; BI</h1>
+              <p className="text-muted-foreground mt-1">Extração geral para Power BI e resumo consolidado de equipamentos</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-900">Resumo Completo</h1>
-            <p className="text-gray-500 mt-1">Visão geral de todos os equipamentos</p>
-          </div>
+
+          <Tabs value={viewTab} onValueChange={setViewTab}>
+            <TabsList>
+              <TabsTrigger value="exportacao" className="gap-2">
+                <Database className="w-4 h-4" />
+                Exportação Geral (Power BI)
+              </TabsTrigger>
+              <TabsTrigger value="users" className="gap-2">
+                <User className="w-4 h-4" />
+                Por Usuário ({filteredUsers.length})
+              </TabsTrigger>
+              <TabsTrigger value="available" className="gap-2">
+                <Package className="w-4 h-4" />
+                Disponíveis ({filteredAvailable.length})
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-5 lg:grid-cols-9 gap-4 mb-6">
+        {viewTab === "exportacao" ? (
+          <ExportacaoGeralBI />
+        ) : (
+          <>
+            <div className="grid grid-cols-2 md:grid-cols-5 lg:grid-cols-9 gap-4">
           <Card className="overflow-hidden">
             <CardContent className="pt-6">
               <div className="text-center">
@@ -316,19 +340,10 @@ export default function Resumo() {
 
         <Card>
           <CardHeader className="border-b">
-            <div className="flex flex-col gap-4">
-              <Tabs value={viewTab} onValueChange={setViewTab} className="w-full">
-                <TabsList>
-                  <TabsTrigger value="users" className="gap-2">
-                    <User className="w-4 h-4" />
-                    Por Usuário ({filteredUsers.length})
-                  </TabsTrigger>
-                  <TabsTrigger value="available" className="gap-2">
-                    <Package className="w-4 h-4" />
-                    Disponíveis ({filteredAvailable.length})
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <CardTitle className="text-base">
+                {viewTab === "users" ? `Equipamentos por Usuário (${filteredUsers.length})` : `Equipamentos Disponíveis (${filteredAvailable.length})`}
+              </CardTitle>
               <div className="relative w-full md:w-64">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <Input
@@ -484,6 +499,8 @@ export default function Resumo() {
             </div>
           </CardContent>
         </Card>
+          </>
+        )}
       </div>
     </div>
   );
