@@ -32,6 +32,7 @@ import {
   MODULOS_BI,
   executarExtracaoGeralBI
 } from "@/utils/exportarDadosBI";
+import ConexaoPowerBIAutomatica from "@/components/relatorios/ConexaoPowerBIAutomatica";
 
 const PRESETS_PERIODO = [
   { id: "tudo", label: "Todo o histórico" },
@@ -162,7 +163,10 @@ export default function ExportacaoGeralBI() {
 
   return (
     <div className="space-y-6">
-      {/* Cabeçalho / Ação Principal */}
+      {/* Power BI Automático (Ao Vivo + Cache Protegido + Kit TMDL/M) */}
+      <ConexaoPowerBIAutomatica />
+
+      {/* Cabeçalho / Extração Manual Completa (Auditoria 35 Abas) */}
       <Card className="border-indigo-200/80 dark:border-indigo-900/60 bg-card shadow-sm">
         <CardHeader className="pb-4">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">

@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx";
 import { supabase } from "@/lib/supabase";
+import { buildStarSchemaFromRaw } from "../../shared/biStarSchema";
 
 const PAGE_SIZE = 1000;
 const MAX_EXCEL_CELL_LEN = 32000;
@@ -498,7 +499,8 @@ export const MODULOS_BI = [
     tableName: "configuracoes",
     dateField: null,
     orderBy: "chave",
-    description: "Parâmetros chave/valor do sistema"
+    description: "Parâmetros chave/valor do sistema (sem segredos de API)",
+    filterRows: (rows) => rows.filter((r) => !String(r?.chave || "").startsWith("bi_"))
   }
 ];
 
@@ -718,12 +720,13 @@ export async function executarExtracaoGeralBI({
     }
 
     try {
-      const rows = await fetchAllRowsPaginated(mod.tableName, {
+      const fetched = await fetchAllRowsPaginated(mod.tableName, {
         dateField: mod.dateField,
         dataInicio,
         dataFim,
         orderBy: mod.orderBy
       });
+      const rows = typeof mod.filterRows === "function" ? mod.filterRows(fetched) : fetched;
 
       rawByModule[mod.id] = rows;
       totalRegistros += rows.length;
@@ -876,6 +879,79 @@ export async function executarExtracaoGeralBI({
     totalRegistros,
     totalAbas: Object.keys(datasets).length + 1,
     resumo: resumoLinhas,
+    erros
+  };
+}
+
+const STAR_SCHEMA_SOURCES = [
+  { key: "chamados", table: "chamados", orderBy: "created_date", label: "Chamados de TI" },
+  { key: "chamados_facilities", table: "chamados_facilities", orderBy: "created_date", label: "Chamados Facilities" },
+  { key: "requisicao_compras", table: "requisicao_compras", orderBy: "created_date", label: "Requisições de Compra" },
+  { key: "centros_custo", table: "centros_custo", orderBy: "codigo", label: "Centros de Custo" },
+  { key: "colaboradores", table: "colaboradores", orderBy: "nome_completo", label: "Colaboradores" },
+  { key: "conformidade_ti", table: "conformidade_ti", orderBy: null, label: "Conformidade TI" },
+  { key: "visao_patrimonio_consolidado", table: "visao_patrimonio_consolidado", orderBy: null, label: "Patrimônio Consolidado" },
+  { key: "avaliacoes_equipamentos", table: "avaliacoes_equipamentos", orderBy: "data_avaliacao", label: "Vistorias de Equipamentos" },
+  { key: "tarefas_manutencao", table: "tarefas_manutencao", orderBy: "created_date", label: "Tarefas de Manutenção" },
+  { key: "reservas_equipamentos", table: "reservas_equipamentos", orderBy: "data_inicio", label: "Reservas de Equipamentos" },
+  { key: "agendamentos_salas", table: "agendamentos_salas", orderBy: "data", label: "Agendamentos de Salas" },
+  { key: "salas", table: "salas", orderBy: "nome", label: "Salas" },
+  { key: "projetos_internos", table: "projetos_internos", orderBy: null, label: "Projetos Internos" },
+  { key: "comunicados_artes", table: "comunicados_artes", orderBy: "data_evento", label: "Comunicados & Artes" }
+];
+
+/**
+ * Gera Excel já limpo e modelado no padrão Star Schema (5 dimensões + 10 fatos) pronto para Power BI.
+ */
+export async function executarExtracaoStarSchemaBI({ onProgress } = {}) {
+  const raw = {};
+  const erros = [];
+  let totalLidas = 0;
+
+  for (let i = 0; i < STAR_SCHEMA_SOURCES.length; i++) {
+    const src = STAR_SCHEMA_SOURCES[i];
+    if (onProgress) {
+      onProgress({
+        current: i + 1,
+        total: STAR_SCHEMA_SOURCES.length,
+        moduleLabel: src.label,
+        totalRegistros: totalLidas
+      });
+    }
+    try {
+      const rows = await fetchAllRowsPaginated(src.table, { orderBy: src.orderBy });
+      raw[src.key] = rows;
+      totalLidas += rows.length;
+    } catch (err) {
+      raw[src.key] = [];
+      erros.push({ modulo: src.label, tabela: src.table, erro: err?.message || "Erro ao consultar" });
+    }
+  }
+
+  const starSchema = buildStarSchemaFromRaw(raw);
+  const wb = XLSX.utils.book_new();
+
+  for (const [sheetName, rows] of Object.entries(starSchema.tabelas)) {
+    const excelRows = rows.map((r) => {
+      const out = {};
+      for (const [k, v] of Object.entries(r)) {
+        out[k] = normalizeExcelValue(k, v);
+      }
+      return out;
+    });
+    const ws = buildSheetFromRows(excelRows);
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  }
+
+  const hojeIso = new Date().toISOString().split("T")[0];
+  const fileName = `TechControl_PowerBI_Modelado_${hojeIso}.xlsx`;
+  XLSX.writeFile(wb, fileName, { cellDates: true });
+
+  return {
+    fileName,
+    totalRegistros: starSchema.metadata.total_registros,
+    totalAbas: starSchema.metadata.total_tabelas,
+    resumoLimpeza: starSchema.metadata.resumo_limpeza,
     erros
   };
 }

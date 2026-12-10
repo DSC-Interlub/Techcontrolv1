@@ -185,8 +185,50 @@ def run_tests():
             else:
                 route.fulfill(status=200, content_type="application/json", body=json.dumps(sliced))
 
+        bi_state = {
+            "configurado": False,
+            "token": None,
+            "usando_env_token": False,
+            "ttl_minutos": 60,
+            "cache": {
+                "disponivel": False,
+                "cache_hits": 0,
+                "queries_economizadas": 0
+            }
+        }
+
+        def handle_bi_api(route):
+            req = route.request
+            if req.method == "POST":
+                body = json.loads(req.post_data or "{}")
+                act = body.get("action")
+                if act == "gerar_token":
+                    bi_state["configurado"] = True
+                    bi_state["token"] = "tok_playwright_teste_1234567890"
+                elif act == "configurar":
+                    bi_state["ttl_minutos"] = body.get("ttl_minutos", 60)
+                elif act == "revogar_token":
+                    bi_state["configurado"] = False
+                    bi_state["token"] = None
+                elif act == "atualizar_cache":
+                    bi_state["cache"] = {
+                        "disponivel": True,
+                        "gerado_em": "2026-12-10T17:00:00-03:00",
+                        "idade_segundos": 0,
+                        "total_registros": 1100,
+                        "tamanho_kb": 420.5,
+                        "queries_supabase_executadas": 14,
+                        "cache_hits": 2,
+                        "queries_economizadas": 28
+                    }
+                route.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, **bi_state}))
+                return
+
+            route.fulfill(status=200, content_type="application/json", body=json.dumps(bi_state))
+
         page.route("**/auth/v1/**", handle_auth)
         page.route("**/rest/v1/*", handle_rest)
+        page.route("http://localhost:5173/api/biExport*", handle_bi_api)
 
         fake_session = {
             "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhZG1pbi0wMSIsImV4cCI6OTk5OTk5OTk5OX0.fake",
@@ -213,9 +255,49 @@ def run_tests():
         time.sleep(0.8)
         print("0. URL atual:", page.url)
 
-        # Verifica renderizacao da tela principal
+        # Verifica renderizacao do painel Power BI Automatico e tela principal
+        assert page.locator("text=Power BI Automático (Ao Vivo)").is_visible(), "Card Power BI Automático não visível!"
         assert page.locator("text=Exportar Base Completa do TechControl").is_visible(), "Título principal não visível!"
         assert page.locator("text=Módulos e Tabelas Incluídos (31 de 31)").is_visible(), "Contagem 31 de 31 não visível!"
+
+        # Testa fluxo Power BI Automatico: gerar token -> baixar .tmdl -> abrir modal DAX -> baixar Excel Modelado
+        page.locator("button:has-text('Gerar Link Automático')").wait_for(state="visible", timeout=5000)
+        page.locator("button:has-text('Gerar Link Automático')").click()
+        page.locator("button:has-text('Baixar Script TMDL (.tmdl)')").wait_for(state="visible", timeout=5000)
+
+        with page.expect_download(timeout=15000) as tmdl_dl_info:
+            page.locator("button:has-text('Baixar Script TMDL (.tmdl)')").click()
+        tmdl_dl = tmdl_dl_info.value
+        tmdl_path = os.path.join(ARTIFACT_DIR, "teste_TechControl_Modelo_Completo.tmdl")
+        tmdl_dl.save_as(tmdl_path)
+        with open(tmdl_path, "r", encoding="utf-8") as f:
+            tmdl_txt = f.read()
+        assert tmdl_txt.startswith("createOrReplace"), "TMDL não começou com createOrReplace!"
+        assert "tok_playwright_teste_1234567890" in tmdl_txt, "Token não embutido no TMDL!"
+        assert "table fChamadosTI" in tmdl_txt and "relationship rel_chamados_data_abertura" in tmdl_txt, "Estrutura TMDL incompleta!"
+        print("0b. Script TMDL validado com sucesso!")
+
+        page.locator("button:has-text('Power Query M / Medidas DAX')").click()
+        page.locator("text=Consultas Power Query (M)").first.wait_for(state="visible", timeout=5000)
+        page.locator("button:has-text('Lista de Medidas DAX')").click()
+        page.locator("text=Total Chamados TI").first.wait_for(state="visible", timeout=5000)
+        page.keyboard.press("Escape")
+        time.sleep(0.2)
+
+        with page.expect_download(timeout=30000) as modelado_dl_info:
+            page.locator("button:has-text('Excel Modelado (BI-Ready)')").click()
+        modelado_dl = modelado_dl_info.value
+        modelado_path = os.path.join(ARTIFACT_DIR, "teste_TechControl_PowerBI_Modelado.xlsx")
+        modelado_dl.save_as(modelado_path)
+        verify_modelado = f"""
+        const XLSX = require('xlsx');
+        const wb = XLSX.readFile({json.dumps(modelado_path)}, {{ cellDates: true }});
+        console.log('MODELADO_SHEETS=' + JSON.stringify(wb.SheetNames));
+        if (wb.SheetNames.length !== 15) throw new Error('Esperado 15 abas Star Schema, veio ' + wb.SheetNames.length);
+        if (!wb.SheetNames.includes('dCalendario') || !wb.SheetNames.includes('fChamadosTI')) throw new Error('Faltando dCalendario ou fChamadosTI');
+        """
+        m_res = subprocess.run(["node", "-e", verify_modelado], cwd=REPO_DIR, capture_output=True, text=True, check=True)
+        print("0c. Excel Modelado (Star Schema) validado:\n" + m_res.stdout.strip())
 
         screenshot_tela = os.path.join(ARTIFACT_DIR, "teste_exportacao_bi_tela.png")
         page.screenshot(path=screenshot_tela, full_page=True)
