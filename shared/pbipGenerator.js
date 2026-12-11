@@ -1,7 +1,7 @@
 /**
  * Gerador completo de Projeto Power BI (.pbip + SemanticModel TMDL + Report PBIR)
- * com todas as 7 abas, cartões KPI, gráficos, tabelas e segmentadores já configurados,
- * empacotado em arquivo .zip pronto para extrair e abrir no Power BI Desktop.
+ * com visual CRM moderno (1440x810 widescreen, sidebar escura com navegação entre páginas,
+ * tema corporativo customizado, cartões KPI com sombra e padding, rótulos de dados e cabeçalhos amigáveis).
  *
  * Módulo ESM puro (sem dependências externas).
  */
@@ -17,10 +17,170 @@ const SCHEMA_PAGES_META = "https://developer.microsoft.com/json-schemas/fabric/i
 const SCHEMA_PAGE = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.0.0/schema.json";
 const SCHEMA_VISUAL = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.5.0/schema.json";
 
-// ── Builders de Projeção e Visuais PBIR ──────────────────────────────────────
+const PAGE_W = 1440;
+const PAGE_H = 810;
+const SIDEBAR_W = 208;
+const TOPBAR_H = 68;
 
-function mField(entity, property) {
+const NAV_ITEMS = [
+  { id: "p01exec", label: "Visão Executiva" },
+  { id: "p02chamados", label: "Chamados TI & SLA" },
+  { id: "p03facilities", label: "Facilities" },
+  { id: "p04compras", label: "Compras & SAP" },
+  { id: "p05parque", label: "Parque TI & Vistorias" },
+  { id: "p06operacoes", label: "Salas & Projetos" },
+  { id: "p07pessoas", label: "Pessoas & Comunicados" }
+];
+
+// ── Tema Corporativo CRM ────────────────────────────────────────────────────
+
+function buildCrmThemeJson() {
   return {
+    name: "TechControl_CRM",
+    dataColors: [
+      "#4F46E5",
+      "#10B981",
+      "#0EA5E9",
+      "#F59E0B",
+      "#F43F5E",
+      "#8B5CF6",
+      "#14B8A6",
+      "#64748B"
+    ],
+    foreground: "#0F172A",
+    background: "#FFFFFF",
+    tableAccent: "#4F46E5",
+    good: "#10B981",
+    neutral: "#F59E0B",
+    bad: "#EF4444",
+    textClasses: {
+      callout: { fontSize: 22, fontFace: "Segoe UI Semibold", color: "#0F172A" },
+      title: { fontSize: 11, fontFace: "Segoe UI Semibold", color: "#0F172A" },
+      header: { fontSize: 10, fontFace: "Segoe UI Semibold", color: "#334155" },
+      label: { fontSize: 9, fontFace: "Segoe UI", color: "#475569" }
+    },
+    visualStyles: {
+      "*": {
+        "*": {
+          background: [{ show: true, color: { solid: { color: "#FFFFFF" } }, transparency: 0 }],
+          border: [{ show: true, color: { solid: { color: "#E2E8F0" } }, radius: 10, width: 1 }],
+          dropShadow: [
+            {
+              show: true,
+              color: { solid: { color: "#0F172A" } },
+              transparency: 93,
+              shadowBlur: 8,
+              shadowDistance: 2
+            }
+          ],
+          visualHeader: [
+            {
+              background: { solid: { color: "#FFFFFF" } },
+              foreground: { solid: { color: "#64748B" } },
+              transparency: 0
+            }
+          ]
+        }
+      },
+      card: {
+        "*": {
+          labels: [{ fontSize: 22, fontFamily: "Segoe UI Semibold", color: { solid: { color: "#0F172A" } }, labelDisplayUnits: 1 }],
+          categoryLabels: [{ show: false }]
+        }
+      },
+      clusteredBarChart: {
+        "*": {
+          labels: [{ show: true, fontSize: 9, color: { solid: { color: "#334155" } } }],
+          categoryAxis: [{ show: true, showAxisTitle: false, fontSize: 9, labelColor: { solid: { color: "#334155" } } }],
+          valueAxis: [{ show: false, showAxisTitle: false }]
+        }
+      },
+      stackedBarChart: {
+        "*": {
+          labels: [{ show: true, fontSize: 9 }],
+          categoryAxis: [{ show: true, showAxisTitle: false, fontSize: 9, labelColor: { solid: { color: "#334155" } } }],
+          valueAxis: [{ show: false, showAxisTitle: false }],
+          legend: [{ show: true, position: "Top", showTitle: false, fontSize: 9 }]
+        }
+      },
+      clusteredColumnChart: {
+        "*": {
+          labels: [{ show: true, fontSize: 9, color: { solid: { color: "#334155" } } }],
+          categoryAxis: [{ show: true, showAxisTitle: false, fontSize: 9, labelColor: { solid: { color: "#334155" } } }],
+          valueAxis: [{ show: false, showAxisTitle: false }],
+          legend: [{ show: true, position: "Top", showTitle: false, fontSize: 9 }]
+        }
+      },
+      lineClusteredColumnComboChart: {
+        "*": {
+          labels: [{ show: true, fontSize: 9 }],
+          categoryAxis: [{ show: true, showAxisTitle: false, fontSize: 9, labelColor: { solid: { color: "#334155" } } }],
+          valueAxis: [{ show: true, showAxisTitle: false, fontSize: 8, gridlineColor: { solid: { color: "#F1F5F9" } } }],
+          legend: [{ show: true, position: "Top", showTitle: false, fontSize: 9 }]
+        }
+      },
+      donutChart: {
+        "*": {
+          labels: [{ show: true, labelStyle: "Data value, percent of total", fontSize: 9 }],
+          legend: [{ show: true, position: "RightCenter", showTitle: false, fontSize: 9 }]
+        }
+      },
+      funnel: {
+        "*": {
+          labels: [{ show: true, fontSize: 10 }],
+          categoryLabels: [{ show: true, fontSize: 10, color: { solid: { color: "#1E293B" } } }]
+        }
+      },
+      tableEx: {
+        "*": {
+          grid: [
+            {
+              gridVertical: false,
+              gridHorizontal: true,
+              gridHorizontalColor: { solid: { color: "#F1F5F9" } },
+              outlineColor: { solid: { color: "#E2E8F0" } },
+              rowPadding: 5
+            }
+          ],
+          columnHeaders: [
+            {
+              backColor: { solid: { color: "#F8FAFC" } },
+              fontColor: { solid: { color: "#334155" } },
+              fontSize: 9,
+              fontFamily: "Segoe UI Semibold"
+            }
+          ],
+          values: [
+            {
+              fontColorPrimary: { solid: { color: "#0F172A" } },
+              backColorPrimary: { solid: { color: "#FFFFFF" } },
+              backColorSecondary: { solid: { color: "#F8FAFC" } },
+              fontSize: 9,
+              fontFamily: "Segoe UI"
+            }
+          ]
+        }
+      }
+    }
+  };
+}
+
+// ── Helpers PBIR ────────────────────────────────────────────────────────────
+
+function lit(v) {
+  return { expr: { Literal: { Value: v } } };
+}
+
+function solidColor(hex) {
+  return { solid: { color: lit(`'${hex}'`) } };
+}
+
+function escapeDaxLiteral(str) {
+  return String(str || "").replace(/'/g, "''");
+}
+
+function mField(entity, property, displayName = null) {
+  const out = {
     field: {
       Measure: {
         Expression: { SourceRef: { Entity: entity } },
@@ -30,10 +190,12 @@ function mField(entity, property) {
     queryRef: `${entity}.${property}`,
     nativeQueryRef: property
   };
+  if (displayName) out.displayName = displayName;
+  return out;
 }
 
-function cField(entity, property, active = false) {
-  const obj = {
+function cField(entity, property, { active = false, displayName = null } = {}) {
+  const out = {
     field: {
       Column: {
         Expression: { SourceRef: { Entity: entity } },
@@ -43,45 +205,71 @@ function cField(entity, property, active = false) {
     queryRef: `${entity}.${property}`,
     nativeQueryRef: property
   };
-  if (active) obj.active = true;
-  return obj;
+  if (active) out.active = true;
+  if (displayName) out.displayName = displayName;
+  return out;
 }
 
-function escapeDaxLiteral(str) {
-  return String(str || "").replace(/'/g, "''");
-}
-
-function makeContainerObjects(titleText, isCard = false) {
+function makeCardContainer(titleText, { isCard = false, isSlicer = false } = {}) {
   return {
     title: [
       {
         properties: {
-          show: { expr: { Literal: { Value: "true" } } },
-          text: { expr: { Literal: { Value: `'${escapeDaxLiteral(titleText)}'` } } },
-          fontSize: { expr: { Literal: { Value: isCard ? "10D" : "11D" } } },
-          bold: { expr: { Literal: { Value: isCard ? "false" : "true" } } },
-          fontColor: { solid: { color: { expr: { Literal: { Value: isCard ? "'#64748B'" : "'#0F172A'" } } } } }
+          show: lit("true"),
+          text: lit(`'${escapeDaxLiteral(titleText)}'`),
+          fontSize: lit(isCard ? "9D" : isSlicer ? "8D" : "11D"),
+          bold: lit("true"),
+          fontColor: solidColor(isCard || isSlicer ? "#64748B" : "#0F172A")
         }
       }
     ],
     border: [
       {
         properties: {
-          show: { expr: { Literal: { Value: "true" } } },
-          radius: { expr: { Literal: { Value: "8D" } } },
-          color: { solid: { color: { expr: { Literal: { Value: "'#E2E8F0'" } } } } },
-          width: { expr: { Literal: { Value: "1D" } } }
+          show: lit("true"),
+          radius: lit(isSlicer ? "8D" : "10D"),
+          color: solidColor(isSlicer ? "#CBD5E1" : "#E2E8F0"),
+          width: lit("1D")
         }
       }
     ],
     background: [
       {
         properties: {
-          show: { expr: { Literal: { Value: "true" } } },
-          color: { solid: { color: { expr: { Literal: { Value: "'#FFFFFF'" } } } } }
+          show: lit("true"),
+          color: solidColor(isSlicer ? "#F8FAFC" : "#FFFFFF")
+        }
+      }
+    ],
+    dropShadow: [
+      {
+        properties: {
+          show: lit(isSlicer ? "false" : "true"),
+          color: solidColor("#0F172A"),
+          transparency: lit("93D"),
+          shadowBlur: lit("8D"),
+          shadowDistance: lit("2D")
+        }
+      }
+    ],
+    padding: [
+      {
+        properties: {
+          top: lit(isSlicer ? "2D" : "8D"),
+          bottom: lit(isSlicer ? "2D" : "8D"),
+          left: lit(isSlicer ? "8D" : "12D"),
+          right: lit(isSlicer ? "8D" : "12D")
         }
       }
     ]
+  };
+}
+
+function noContainerChrome() {
+  return {
+    background: [{ properties: { show: lit("false") } }],
+    border: [{ properties: { show: lit("false") } }],
+    dropShadow: [{ properties: { show: lit("false") } }]
   };
 }
 
@@ -101,7 +289,26 @@ function wrapVisual(name, pos, visual) {
   };
 }
 
-function makeTextbox(name, pos, title, subtitle) {
+function makeShapeRect(name, pos, fillHex, borderBottomHex = null) {
+  return wrapVisual(name, pos, {
+    visualType: "shape",
+    objects: {
+      shape: [{ properties: { tileShape: lit("'rectangle'") } }],
+      fill: [{ properties: { show: lit("true"), fillColor: solidColor(fillHex), transparency: lit("0D") } }],
+      outline: [
+        {
+          properties: {
+            show: lit(borderBottomHex ? "true" : "false"),
+            ...(borderBottomHex ? { lineColor: solidColor(borderBottomHex), weight: lit("1D") } : {})
+          }
+        }
+      ]
+    },
+    visualContainerObjects: noContainerChrome()
+  });
+}
+
+function makeTextbox(name, pos, title, subtitle, { dark = false } = {}) {
   return wrapVisual(name, pos, {
     visualType: "textbox",
     objects: {
@@ -113,7 +320,11 @@ function makeTextbox(name, pos, title, subtitle) {
                 textRuns: [
                   {
                     value: title,
-                    textStyle: { fontWeight: "bold", fontSize: "16pt", color: "#0F172A" }
+                    textStyle: {
+                      fontWeight: "bold",
+                      fontSize: dark ? "14pt" : "15pt",
+                      color: dark ? "#FFFFFF" : "#0F172A"
+                    }
                   }
                 ]
               },
@@ -121,11 +332,59 @@ function makeTextbox(name, pos, title, subtitle) {
                 textRuns: [
                   {
                     value: subtitle,
-                    textStyle: { fontSize: "9pt", color: "#64748B" }
+                    textStyle: {
+                      fontSize: "9pt",
+                      color: dark ? "#94A3B8" : "#64748B"
+                    }
                   }
                 ]
               }
             ]
+          }
+        }
+      ]
+    },
+    visualContainerObjects: noContainerChrome()
+  });
+}
+
+function makeNavButton(name, pos, targetPageId, label, isActive) {
+  return wrapVisual(name, pos, {
+    visualType: "actionButton",
+    objects: {
+      shape: [{ properties: { tileShape: lit("'roundedRectangle'"), roundEdge: lit("8D") } }],
+      text: [
+        {
+          properties: {
+            show: lit("true"),
+            text: lit(`'${escapeDaxLiteral(label)}'`),
+            fontColor: solidColor(isActive ? "#FFFFFF" : "#CBD5E1"),
+            fontSize: lit("10D"),
+            bold: lit(isActive ? "true" : "false"),
+            horizontalAlignment: lit("'left'"),
+            leftMargin: lit("12D")
+          }
+        }
+      ],
+      fill: [
+        {
+          properties: {
+            show: lit("true"),
+            fillColor: solidColor(isActive ? "#4F46E5" : "#1E293B"),
+            transparency: lit(isActive ? "0D" : "35D")
+          }
+        }
+      ],
+      outline: [{ properties: { show: lit("false") } }]
+    },
+    visualContainerObjects: {
+      ...noContainerChrome(),
+      visualLink: [
+        {
+          properties: {
+            show: lit("true"),
+            type: lit("'PageNavigation'"),
+            navigationSection: lit(`'${targetPageId}'`)
           }
         }
       ]
@@ -139,24 +398,19 @@ function makeSlicer(name, pos, entity, prop, title) {
     query: {
       queryState: {
         Values: {
-          projections: [cField(entity, prop, true)]
+          projections: [cField(entity, prop, { active: true })]
         }
       }
     },
     objects: {
-      data: [
-        {
-          properties: {
-            mode: { expr: { Literal: { Value: "'Dropdown'" } } }
-          }
-        }
-      ]
+      data: [{ properties: { mode: lit("'Dropdown'") } }],
+      header: [{ properties: { show: lit("false") } }]
     },
-    visualContainerObjects: makeContainerObjects(title, true)
+    visualContainerObjects: makeCardContainer(title, { isSlicer: true })
   });
 }
 
-function makeCard(name, pos, entity, measureProp, title) {
+function makeCard(name, pos, entity, measureProp, title, valueColor = "#0F172A") {
   return wrapVisual(name, pos, {
     visualType: "card",
     query: {
@@ -166,22 +420,68 @@ function makeCard(name, pos, entity, measureProp, title) {
         }
       }
     },
-    visualContainerObjects: makeContainerObjects(title || measureProp, true)
+    objects: {
+      labels: [
+        {
+          properties: {
+            color: solidColor(valueColor),
+            fontSize: lit("22D"),
+            fontFamily: lit("'Segoe UI Semibold'"),
+            labelDisplayUnits: lit("1D")
+          }
+        }
+      ],
+      categoryLabels: [{ properties: { show: lit("false") } }]
+    },
+    visualContainerObjects: makeCardContainer(title, { isCard: true })
   });
 }
 
-function makeCategoryChart(visualType, name, pos, title, catEntity, catProp, yEntity, yMeasure, seriesCol = null) {
+function makeCategoryChart(
+  visualType,
+  name,
+  pos,
+  title,
+  catEntity,
+  catProp,
+  yEntity,
+  yMeasure,
+  { seriesCol = null, sortDesc = true, yLabel = null } = {}
+) {
   const queryState = {
-    Category: { projections: [cField(catEntity, catProp, true)] },
-    Y: { projections: [mField(yEntity, yMeasure)] }
+    Category: { projections: [cField(catEntity, catProp, { active: true })] },
+    Y: { projections: [mField(yEntity, yMeasure, yLabel)] }
   };
   if (seriesCol) {
-    queryState.Series = { projections: [cField(seriesCol[0], seriesCol[1], false)] };
+    queryState.Series = { projections: [cField(seriesCol[0], seriesCol[1])] };
   }
+
+  const query = { queryState };
+  if (sortDesc) {
+    query.sortDefinition = {
+      sort: [
+        {
+          field: {
+            Measure: {
+              Expression: { SourceRef: { Entity: yEntity } },
+              Property: yMeasure
+            }
+          },
+          direction: "Descending"
+        }
+      ]
+    };
+  }
+
   return wrapVisual(name, pos, {
     visualType,
-    query: { queryState },
-    visualContainerObjects: makeContainerObjects(title)
+    query,
+    objects: {
+      labels: [{ properties: { show: lit("true") } }],
+      categoryAxis: [{ properties: { show: lit("true"), showAxisTitle: lit("false") } }],
+      valueAxis: [{ properties: { show: lit("false"), showAxisTitle: lit("false") } }]
+    },
+    visualContainerObjects: makeCardContainer(title)
   });
 }
 
@@ -190,12 +490,17 @@ function makeComboChart(name, pos, title, catEntity, catProp, colMeasure, lineMe
     visualType: "lineClusteredColumnComboChart",
     query: {
       queryState: {
-        Category: { projections: [cField(catEntity, catProp, true)] },
-        ColumnY: { projections: [mField(colMeasure[0], colMeasure[1])] },
-        LineY: { projections: [mField(lineMeasure[0], lineMeasure[1])] }
+        Category: { projections: [cField(catEntity, catProp, { active: true })] },
+        ColumnY: { projections: [mField(colMeasure[0], colMeasure[1], colMeasure[2])] },
+        LineY: { projections: [mField(lineMeasure[0], lineMeasure[1], lineMeasure[2])] }
       }
     },
-    visualContainerObjects: makeContainerObjects(title)
+    objects: {
+      labels: [{ properties: { show: lit("true") } }],
+      categoryAxis: [{ properties: { show: lit("true"), showAxisTitle: lit("false") } }],
+      valueAxis: [{ properties: { show: lit("true"), showAxisTitle: lit("false") } }]
+    },
+    visualContainerObjects: makeCardContainer(title)
   });
 }
 
@@ -205,38 +510,65 @@ function makeTable(name, pos, title, fields) {
     query: {
       queryState: {
         Values: {
-          projections: fields.map(([e, p, isMeasure]) => (isMeasure ? mField(e, p) : cField(e, p)))
+          projections: fields.map(([e, p, displayName, isMeasure = false]) =>
+            isMeasure ? mField(e, p, displayName) : cField(e, p, { displayName })
+          )
         }
       }
     },
-    visualContainerObjects: makeContainerObjects(title)
+    visualContainerObjects: makeCardContainer(title)
   });
 }
 
-/**
- * Monta faixa de cabeçalho + 3 filtros globais + linha de cartões KPI em grade 1280x720.
- */
-function buildPageShell(pageTitle, subtitle, cards) {
+// ── Shell CRM (Sidebar + Topbar + KPIs) ─────────────────────────────────────
+
+function buildCrmPageShell(activePageId, pageTitle, subtitle, cards) {
   const visuals = [
-    makeTextbox("hdr_title", { x: 16, y: 12, width: 620, height: 52, z: 10 }, pageTitle, subtitle),
-    makeSlicer("flt_ano", { x: 652, y: 12, width: 140, height: 52, z: 20 }, "dCalendario", "ano", "Ano"),
-    makeSlicer("flt_mes", { x: 804, y: 12, width: 210, height: 52, z: 30 }, "dCalendario", "mes_ano", "Mês / Ano"),
-    makeSlicer("flt_area", { x: 1026, y: 12, width: 238, height: 52, z: 40 }, "dColaboradores", "area", "Área")
+    // Sidebar escura esquerda + Header branco superior
+    makeShapeRect("bg_sidebar", { x: 0, y: 0, width: SIDEBAR_W, height: PAGE_H, z: 1 }, "#0F172A"),
+    makeShapeRect("bg_topbar", { x: SIDEBAR_W, y: 0, width: PAGE_W - SIDEBAR_W, height: TOPBAR_H, z: 2 }, "#FFFFFF", "#E2E8F0"),
+
+    // Marca na sidebar
+    makeTextbox("brand_title", { x: 14, y: 16, width: 180, height: 50, z: 20 }, "TechControl", "BI & Analytics", { dark: true }),
+
+    // Rodapé discreto da sidebar
+    makeTextbox("brand_footer", { x: 14, y: 760, width: 180, height: 38, z: 20 }, "Star Schema", "Cache anti-sobrecarga ativo", { dark: true }),
+
+    // Título da página + 3 filtros globais no topbar
+    makeTextbox("hdr_title", { x: 228, y: 11, width: 490, height: 48, z: 20 }, pageTitle, subtitle),
+    makeSlicer("flt_ano", { x: 740, y: 10, width: 130, height: 48, z: 30 }, "dCalendario", "ano", "Ano"),
+    makeSlicer("flt_mes", { x: 882, y: 10, width: 220, height: 48, z: 31 }, "dCalendario", "mes_ano", "Mês / Ano"),
+    makeSlicer("flt_area", { x: 1114, y: 10, width: 306, height: 48, z: 32 }, "dColaboradores", "area", "Área")
   ];
 
+  // Botões de navegação na sidebar
+  NAV_ITEMS.forEach((nav, idx) => {
+    visuals.push(
+      makeNavButton(
+        `nav_${idx + 1}`,
+        { x: 12, y: 82 + idx * 46, width: 184, height: 38, z: 40 + idx },
+        nav.id,
+        nav.label,
+        nav.id === activePageId
+      )
+    );
+  });
+
+  // Linha de cartões KPI (x: 228..1420 -> largura 1192px)
   const count = cards.length;
-  const totalW = 1248;
-  const gap = 12;
+  const totalW = 1192;
+  const gap = 14;
   const cardW = Math.floor((totalW - gap * (count - 1)) / count);
 
-  cards.forEach(([entity, measure, label], idx) => {
+  cards.forEach(([entity, measure, label, color], idx) => {
     visuals.push(
       makeCard(
         `kpi_${idx + 1}`,
-        { x: 16 + idx * (cardW + gap), y: 74, width: cardW, height: 90, z: 100 + idx * 10 },
+        { x: 228 + idx * (cardW + gap), y: 84, width: cardW, height: 92, z: 100 + idx * 10 },
         entity,
         measure,
-        label
+        label,
+        color || "#0F172A"
       )
     );
   });
@@ -245,48 +577,49 @@ function buildPageShell(pageTitle, subtitle, cards) {
 }
 
 function buildReportPages() {
-  // Grade útil dos gráficos: y=176..704 (altura total 528), x=16..1264 (largura 1248)
-  const ROW1 = { y: 176, height: 258 };
-  const ROW2 = { y: 446, height: 258 };
-  const FULL_H = { y: 176, height: 528 };
-  const LEFT = { x: 16, width: 618 };
-  const RIGHT = { x: 646, width: 618 };
+  // Grade útil: x=228..1420 (w=1192), y=190..794 (h=604)
+  const ROW1 = { y: 190, height: 292 };
+  const ROW2 = { y: 496, height: 298 };
+  const LEFT = { x: 228, width: 589 };
+  const RIGHT = { x: 831, width: 589 };
 
   return [
     {
       id: "p01exec",
       displayName: "Visão Executiva",
       visuals: [
-        ...buildPageShell(
-          "TechControl BI · Visão Executiva",
-          "Resumo geral de atendimentos, compras, parque tecnológico e projetos",
+        ...buildCrmPageShell(
+          "p01exec",
+          "Visão Executiva",
+          "Panorama geral de atendimentos, compras, parque tecnológico e projetos",
           [
-            ["fChamadosTI", "Total Chamados TI", "Chamados TI"],
-            ["fChamadosTI", "% Resolução Chamados TI", "% Resolução TI"],
-            ["fChamadosFacilities", "Total Chamados Facilities", "Facilities"],
-            ["fRequisicoesCompra", "Valor Total Compras", "Compras Aprovadas"],
-            ["dAtivosTI", "Total Ativos TI", "Ativos de TI"],
-            ["fProjetosTI", "Total Projetos TI", "Projetos TI"]
+            ["fChamadosTI", "Total Chamados TI", "CHAMADOS TI", "#4F46E5"],
+            ["fChamadosTI", "% Resolução Chamados TI", "% RESOLUÇÃO TI", "#10B981"],
+            ["fChamadosFacilities", "Total Chamados Facilities", "FACILITIES", "#0EA5E9"],
+            ["fRequisicoesCompra", "Valor Total Compras", "COMPRAS APROVADAS", "#0F172A"],
+            ["dAtivosTI", "Total Ativos TI", "ATIVOS DE TI", "#0F172A"],
+            ["fProjetosTI", "Total Projetos TI", "PROJETOS TI", "#8B5CF6"]
           ]
         ),
         makeComboChart(
           "v_evolucao_mensal",
           { ...LEFT, ...ROW1, z: 200 },
-          "Evolução Mensal: Chamados TI (Coluna) x Requisições Compra (Linha)",
+          "Evolução Mensal: Chamados TI (Colunas) × Compras (Linha)",
           "dCalendario",
           "mes_ano",
-          ["fChamadosTI", "Total Chamados TI"],
-          ["fRequisicoesCompra", "Total Requisições Compra"]
+          ["fChamadosTI", "Total Chamados TI", "Chamados TI"],
+          ["fRequisicoesCompra", "Total Requisições Compra", "Requisições"]
         ),
         makeCategoryChart(
           "clusteredBarChart",
           "v_demanda_area",
           { ...RIGHT, ...ROW1, z: 210 },
-          "Demandas de TI por Área Solicitante",
+          "Ranking de Chamados TI por Área Solicitante",
           "dColaboradores",
           "area",
           "fChamadosTI",
-          "Total Chamados TI"
+          "Total Chamados TI",
+          { yLabel: "Chamados" }
         ),
         makeCategoryChart(
           "clusteredBarChart",
@@ -296,17 +629,19 @@ function buildReportPages() {
           "dCentrosCusto",
           "codigo_nome",
           "fRequisicoesCompra",
-          "Valor Total Compras"
+          "Valor Total Compras",
+          { yLabel: "Valor Aprovado" }
         ),
         makeCategoryChart(
           "donutChart",
           "v_vistorias_resumo",
           { ...RIGHT, ...ROW2, z: 230 },
-          "Classificação Geral das Vistorias de TI",
+          "Saúde do Parque nas Vistorias Técnicas",
           "fVistoriasTI",
           "classificacao",
           "fVistoriasTI",
-          "Total Vistorias TI"
+          "Total Vistorias TI",
+          { sortDesc: false, yLabel: "Vistorias" }
         )
       ]
     },
@@ -314,15 +649,16 @@ function buildReportPages() {
       id: "p02chamados",
       displayName: "Chamados TI & SLA",
       visuals: [
-        ...buildPageShell(
+        ...buildCrmPageShell(
+          "p02chamados",
           "Chamados de TI, SLA & Terceiros",
-          "Desempenho do suporte técnico, tempos de resolução, avaliações e parceiros",
+          "Desempenho do atendimento, tempos médios, avaliações e fornecedores",
           [
-            ["fChamadosTI", "Total Chamados TI", "Total Chamados"],
-            ["fChamadosTI", "Chamados TI Em Aberto", "Em Aberto"],
-            ["fChamadosTI", "Tempo Médio Útil TI (h)", "Tempo Médio Útil (h)"],
-            ["fChamadosTI", "Nota Média TI", "Nota Média (0-5)"],
-            ["fChamadosTI", "Chamados com Terceiros", "Com Terceiros"]
+            ["fChamadosTI", "Total Chamados TI", "TOTAL CHAMADOS", "#4F46E5"],
+            ["fChamadosTI", "Chamados TI Em Aberto", "EM ABERTO", "#D97706"],
+            ["fChamadosTI", "Tempo Médio Útil TI (h)", "TEMPO MÉDIO ÚTIL (h)", "#0F172A"],
+            ["fChamadosTI", "Nota Média TI", "NOTA MÉDIA (0-5)", "#10B981"],
+            ["fChamadosTI", "Chamados com Terceiros", "COM TERCEIROS", "#0EA5E9"]
           ]
         ),
         makeCategoryChart(
@@ -344,13 +680,13 @@ function buildReportPages() {
           "responsavel",
           "fChamadosTI",
           "Total Chamados TI",
-          ["fChamadosTI", "status"]
+          { seriesCol: ["fChamadosTI", "status"] }
         ),
         makeCategoryChart(
           "clusteredColumnChart",
           "v_ti_urgencia",
           { ...LEFT, ...ROW2, z: 220 },
-          "Distribuição por Urgência",
+          "Volume por Nível de Urgência",
           "fChamadosTI",
           "urgencia",
           "fChamadosTI",
@@ -360,7 +696,7 @@ function buildReportPages() {
           "clusteredBarChart",
           "v_ti_terceiros",
           { ...RIGHT, ...ROW2, z: 230 },
-          "Atuação de Empresas Terceiras",
+          "Chamados com Envolvimento de Terceiros",
           "fChamadosTI",
           "terceiro_empresa",
           "fChamadosTI",
@@ -372,21 +708,22 @@ function buildReportPages() {
       id: "p03facilities",
       displayName: "Facilities",
       visuals: [
-        ...buildPageShell(
+        ...buildCrmPageShell(
+          "p03facilities",
           "Facilities & Manutenção Predial",
           "Solicitações prediais, prestadores, orçamentos e satisfação interna",
           [
-            ["fChamadosFacilities", "Total Chamados Facilities", "Solicitações"],
-            ["fChamadosFacilities", "% Conclusão Facilities", "% Conclusão"],
-            ["fChamadosFacilities", "Valor Orçado Facilities", "Total Orçado"],
-            ["fChamadosFacilities", "Nota Média Facilities", "Nota Média"]
+            ["fChamadosFacilities", "Total Chamados Facilities", "SOLICITAÇÕES", "#4F46E5"],
+            ["fChamadosFacilities", "% Conclusão Facilities", "% CONCLUSÃO", "#10B981"],
+            ["fChamadosFacilities", "Valor Orçado Facilities", "TOTAL ORÇADO", "#0F172A"],
+            ["fChamadosFacilities", "Nota Média Facilities", "NOTA MÉDIA", "#0EA5E9"]
           ]
         ),
         makeCategoryChart(
           "clusteredBarChart",
           "v_fac_tipo",
           { ...LEFT, ...ROW1, z: 200 },
-          "Chamados por Tipo de Serviço",
+          "Solicitações por Tipo de Serviço",
           "fChamadosFacilities",
           "tipo_servico",
           "fChamadosFacilities",
@@ -396,7 +733,7 @@ function buildReportPages() {
           "clusteredBarChart",
           "v_fac_area",
           { ...RIGHT, ...ROW1, z: 210 },
-          "Solicitações por Área / Departamento",
+          "Demandas por Área / Departamento",
           "fChamadosFacilities",
           "area_departamento",
           "fChamadosFacilities",
@@ -404,17 +741,17 @@ function buildReportPages() {
         ),
         makeTable(
           "v_fac_tabela",
-          { x: 16, width: 1248, ...ROW2, z: 220 },
-          "Detalhamento das Solicitações Prediais",
+          { x: 228, width: 1192, ...ROW2, z: 220 },
+          "Registro de Solicitações Prediais",
           [
-            ["fChamadosFacilities", "numero_solicitacao", false],
-            ["fChamadosFacilities", "data_abertura_date", false],
-            ["fChamadosFacilities", "tipo_servico", false],
-            ["fChamadosFacilities", "local_ocorrencia", false],
-            ["fChamadosFacilities", "prioridade", false],
-            ["fChamadosFacilities", "status", false],
-            ["fChamadosFacilities", "fornecedor_nome", false],
-            ["fChamadosFacilities", "orcamento_valor", false]
+            ["fChamadosFacilities", "numero_solicitacao", "Solicitação"],
+            ["fChamadosFacilities", "data_abertura_date", "Abertura"],
+            ["fChamadosFacilities", "tipo_servico", "Tipo de Serviço"],
+            ["fChamadosFacilities", "local_ocorrencia", "Local"],
+            ["fChamadosFacilities", "prioridade", "Prioridade"],
+            ["fChamadosFacilities", "status", "Status"],
+            ["fChamadosFacilities", "fornecedor_nome", "Fornecedor"],
+            ["fChamadosFacilities", "orcamento_valor", "Orçamento"]
           ]
         )
       ]
@@ -423,16 +760,17 @@ function buildReportPages() {
       id: "p04compras",
       displayName: "Compras & SAP",
       visuals: [
-        ...buildPageShell(
+        ...buildCrmPageShell(
+          "p04compras",
           "Compras, Diretoria & Controle SAP",
-          "Aprovações da Diretoria, lançamento no SAP, prazos de entrega e custos",
+          "Aprovações da Diretoria, lançamento de pedidos no SAP e prazos de entrega",
           [
-            ["fRequisicoesCompra", "Total Requisições Compra", "Requisições"],
-            ["fRequisicoesCompra", "Compras Aprovadas", "Aprovadas"],
-            ["fRequisicoesCompra", "Valor Total Compras", "Valor Aprovado"],
-            ["fRequisicoesCompra", "Pendentes Lançar SAP", "Lançar no SAP"],
-            ["fRequisicoesCompra", "Lead Time Médio Aprovação (d)", "Média Aprovação (d)"],
-            ["fRequisicoesCompra", "Lead Time Médio Entrega (d)", "Média Entrega (d)"]
+            ["fRequisicoesCompra", "Total Requisições Compra", "REQUISIÇÕES", "#4F46E5"],
+            ["fRequisicoesCompra", "Compras Aprovadas", "APROVADAS", "#10B981"],
+            ["fRequisicoesCompra", "Valor Total Compras", "VALOR APROVADO", "#0F172A"],
+            ["fRequisicoesCompra", "Pendentes Lançar SAP", "LANÇAR NO SAP", "#D97706"],
+            ["fRequisicoesCompra", "Lead Time Médio Aprovação (d)", "APROVAÇÃO (DIAS)", "#0EA5E9"],
+            ["fRequisicoesCompra", "Lead Time Médio Entrega (d)", "ENTREGA (DIAS)", "#8B5CF6"]
           ]
         ),
         makeCategoryChart(
@@ -457,19 +795,17 @@ function buildReportPages() {
         ),
         makeTable(
           "v_compras_tabela",
-          { x: 16, width: 1248, ...ROW2, z: 220 },
+          { x: 228, width: 1192, ...ROW2, z: 220 },
           "Acompanhamento de Pedidos SAP e Entregas",
           [
-            ["fRequisicoesCompra", "numero_requisicao", false],
-            ["fRequisicoesCompra", "item", false],
-            ["fRequisicoesCompra", "colaborador_area", false],
-            ["fRequisicoesCompra", "status", false],
-            ["fRequisicoesCompra", "etapa_compra", false],
-            ["fRequisicoesCompra", "sap_pedido_numero", false],
-            ["fRequisicoesCompra", "cotacao_fornecedor", false],
-            ["fRequisicoesCompra", "cotacao_valor", false],
-            ["fRequisicoesCompra", "previsao_entrega_date", false],
-            ["fRequisicoesCompra", "entrega_data_date", false]
+            ["fRequisicoesCompra", "numero_requisicao", "Requisição"],
+            ["fRequisicoesCompra", "item", "Item / Produto"],
+            ["fRequisicoesCompra", "colaborador_area", "Área"],
+            ["fRequisicoesCompra", "etapa_compra", "Etapa Compra"],
+            ["fRequisicoesCompra", "sap_pedido_numero", "Pedido SAP"],
+            ["fRequisicoesCompra", "cotacao_fornecedor", "Fornecedor"],
+            ["fRequisicoesCompra", "cotacao_valor", "Valor Cotado"],
+            ["fRequisicoesCompra", "previsao_entrega_date", "Previsão"]
           ]
         )
       ]
@@ -478,44 +814,46 @@ function buildReportPages() {
       id: "p05parque",
       displayName: "Parque TI & Vistorias",
       visuals: [
-        ...buildPageShell(
+        ...buildCrmPageShell(
+          "p05parque",
           "Parque Tecnológico, Vistorias & Conformidade",
           "Saúde dos equipamentos, vida útil, antivírus e backlog de manutenção",
           [
-            ["dAtivosTI", "Total Ativos TI", "Total Ativos"],
-            ["dAtivosTI", "Ativos Fora Vida Útil", "Fora Vida Útil"],
-            ["dAtivosTI", "% Sem Antivírus", "% Sem Antivírus"],
-            ["dAtivosTI", "Valor Total Patrimônio TI", "Patrimônio TI"],
-            ["fVistoriasTI", "Equipamentos para Upgrade/Troca", "Upgrade/Substituir"],
-            ["fTarefasManutencao", "Tarefas Manutenção Pendentes", "Tarefas Pendentes"]
+            ["dAtivosTI", "Total Ativos TI", "TOTAL ATIVOS", "#4F46E5"],
+            ["dAtivosTI", "Ativos Fora Vida Útil", "FORA VIDA ÚTIL", "#DC2626"],
+            ["dAtivosTI", "% Sem Antivírus", "% SEM ANTIVÍRUS", "#D97706"],
+            ["dAtivosTI", "Valor Total Patrimônio TI", "PATRIMÔNIO TI", "#0F172A"],
+            ["fVistoriasTI", "Equipamentos para Upgrade/Troca", "UPGRADE / TROCA", "#8B5CF6"],
+            ["fTarefasManutencao", "Tarefas Manutenção Pendentes", "TAREFAS PENDENTES", "#D97706"]
           ]
         ),
         makeCategoryChart(
           "donutChart",
           "v_parque_class",
-          { x: 16, width: 400, ...ROW1, z: 200 },
+          { x: 228, width: 388, ...ROW1, z: 200 },
           "Resultado das Vistorias",
           "fVistoriasTI",
           "classificacao",
           "fVistoriasTI",
-          "Total Vistorias TI"
+          "Total Vistorias TI",
+          { sortDesc: false }
         ),
         makeCategoryChart(
-          "clusteredBarChart",
+          "stackedBarChart",
           "v_parque_vida",
-          { x: 428, width: 410, ...ROW1, z: 210 },
-          "Conformidade de Vida Útil por Status do Ativo",
+          { x: 630, width: 388, ...ROW1, z: 210 },
+          "Vida Útil por Status do Ativo",
           "dAtivosTI",
           "status",
           "dAtivosTI",
           "Total Ativos TI",
-          ["dAtivosTI", "status_vida_util"]
+          { seriesCol: ["dAtivosTI", "status_vida_util"] }
         ),
         makeCategoryChart(
           "clusteredBarChart",
           "v_parque_tarefas",
-          { x: 850, width: 414, ...ROW1, z: 220 },
-          "Tarefas de Manutenção por Origem",
+          { x: 1032, width: 388, ...ROW1, z: 220 },
+          "Tarefas Pendentes por Origem",
           "fTarefasManutencao",
           "origem",
           "fTarefasManutencao",
@@ -523,36 +861,36 @@ function buildReportPages() {
         ),
         makeTable(
           "v_parque_tabela",
-          { x: 16, width: 1248, ...ROW2, z: 230 },
-          "Inventário de Ativos e Conformidade",
+          { x: 228, width: 1192, ...ROW2, z: 230 },
+          "Inventário e Conformidade dos Equipamentos",
           [
-            ["dAtivosTI", "etiqueta_interna", false],
-            ["dAtivosTI", "maquina", false],
-            ["dAtivosTI", "tipo", false],
-            ["dAtivosTI", "status", false],
-            ["dAtivosTI", "colaborador_nome", false],
-            ["dAtivosTI", "colaborador_area", false],
-            ["dAtivosTI", "antivirus", false],
-            ["dAtivosTI", "status_formatacao", false],
-            ["dAtivosTI", "status_vida_util", false]
+            ["dAtivosTI", "etiqueta_interna", "Etiqueta"],
+            ["dAtivosTI", "maquina", "Máquina"],
+            ["dAtivosTI", "tipo", "Tipo"],
+            ["dAtivosTI", "status", "Status"],
+            ["dAtivosTI", "colaborador_nome", "Usuário"],
+            ["dAtivosTI", "colaborador_area", "Área"],
+            ["dAtivosTI", "antivirus", "Antivírus"],
+            ["dAtivosTI", "status_vida_util", "Vida Útil"]
           ]
         )
       ]
     },
     {
       id: "p06operacoes",
-      displayName: "Salas, Reservas & Projetos",
+      displayName: "Salas & Projetos",
       visuals: [
-        ...buildPageShell(
+        ...buildCrmPageShell(
+          "p06operacoes",
           "Reservas de Notebooks, Salas & Projetos TI",
-          "Ocupação de espaços, empréstimos de equipamentos e portfólio de projetos",
+          "Ocupação de espaços, empréstimos de equipamentos e portfólio estratégico",
           [
-            ["fReservasNotebooks", "Total Reservas Notebooks", "Reservas Notebooks"],
-            ["fReservasNotebooks", "Horas Reservadas Notebooks", "Horas Notebooks"],
-            ["fAgendamentosSalas", "Total Agendamentos Salas", "Agendamentos Salas"],
-            ["fAgendamentosSalas", "Horas Ocupação Salas", "Horas Salas"],
-            ["fProjetosTI", "Total Projetos TI", "Projetos TI"],
-            ["fProjetosTI", "Custo Real Projetos", "Custo Real Projetos"]
+            ["fReservasNotebooks", "Total Reservas Notebooks", "RESERVAS NOTEBOOKS", "#4F46E5"],
+            ["fReservasNotebooks", "Horas Reservadas Notebooks", "HORAS NOTEBOOKS", "#0F172A"],
+            ["fAgendamentosSalas", "Total Agendamentos Salas", "AGENDAMENTOS SALAS", "#0EA5E9"],
+            ["fAgendamentosSalas", "Horas Ocupação Salas", "HORAS SALAS", "#0F172A"],
+            ["fProjetosTI", "Total Projetos TI", "PROJETOS TI", "#8B5CF6"],
+            ["fProjetosTI", "Custo Real Projetos", "CUSTO REAL", "#10B981"]
           ]
         ),
         makeCategoryChart(
@@ -564,13 +902,13 @@ function buildReportPages() {
           "mes_ano",
           "fAgendamentosSalas",
           "Total Agendamentos Salas",
-          ["dSalas", "nome"]
+          { seriesCol: ["dSalas", "nome"], sortDesc: false }
         ),
         makeCategoryChart(
           "clusteredBarChart",
           "v_projetos_status",
           { ...RIGHT, ...ROW1, z: 210 },
-          "Portfólio de Projetos Internos por Status",
+          "Projetos Internos por Status",
           "fProjetosTI",
           "status",
           "fProjetosTI",
@@ -578,17 +916,17 @@ function buildReportPages() {
         ),
         makeTable(
           "v_projetos_tabela",
-          { x: 16, width: 1248, ...ROW2, z: 220 },
-          "Projetos Estratégicos de TI (Prazos e Custos)",
+          { x: 228, width: 1192, ...ROW2, z: 220 },
+          "Portfólio de Projetos Estratégicos de TI",
           [
-            ["fProjetosTI", "codigo_projeto", false],
-            ["fProjetosTI", "titulo", false],
-            ["fProjetosTI", "status", false],
-            ["fProjetosTI", "prioridade", false],
-            ["fProjetosTI", "responsavel_nome", false],
-            ["fProjetosTI", "custo_estimado", false],
-            ["fProjetosTI", "custo_real", false],
-            ["fProjetosTI", "data_fim_prevista", false]
+            ["fProjetosTI", "codigo_projeto", "Código"],
+            ["fProjetosTI", "titulo", "Projeto"],
+            ["fProjetosTI", "status", "Status"],
+            ["fProjetosTI", "prioridade", "Prioridade"],
+            ["fProjetosTI", "responsavel_nome", "Responsável"],
+            ["fProjetosTI", "custo_estimado", "Orçamento Estimado"],
+            ["fProjetosTI", "custo_real", "Custo Real"],
+            ["fProjetosTI", "data_fim_prevista", "Fim Previsto"]
           ]
         )
       ]
@@ -597,20 +935,21 @@ function buildReportPages() {
       id: "p07pessoas",
       displayName: "Pessoas & Comunicados",
       visuals: [
-        ...buildPageShell(
+        ...buildCrmPageShell(
+          "p07pessoas",
           "Colaboradores & Comunicados Internos",
-          "Quadro de pessoas ativas por área e agenda de endomarketing",
+          "Quadro ativo por departamento e acompanhamento de endomarketing",
           [
-            ["dColaboradores", "Colaboradores Ativos", "Colaboradores Ativos"],
-            ["dColaboradores", "Colaboradores Desligados", "Desligados"],
-            ["fComunicados", "Total Comunicados", "Comunicados Gerados"]
+            ["dColaboradores", "Colaboradores Ativos", "COLABORADORES ATIVOS", "#10B981"],
+            ["dColaboradores", "Colaboradores Desligados", "DESLIGADOS", "#64748B"],
+            ["fComunicados", "Total Comunicados", "COMUNICADOS GERADOS", "#4F46E5"]
           ]
         ),
         makeCategoryChart(
           "clusteredBarChart",
           "v_pessoas_area",
           { ...LEFT, ...ROW1, z: 200 },
-          "Colaboradores por Área",
+          "Colaboradores Ativos por Área",
           "dColaboradores",
           "area",
           "dColaboradores",
@@ -620,7 +959,7 @@ function buildReportPages() {
           "clusteredColumnChart",
           "v_comunicados_tipo",
           { ...RIGHT, ...ROW1, z: 210 },
-          "Comunicados por Tipo",
+          "Comunicados por Tipo de Evento",
           "fComunicados",
           "tipo_comunicado",
           "fComunicados",
@@ -628,16 +967,16 @@ function buildReportPages() {
         ),
         makeTable(
           "v_pessoas_tabela",
-          { x: 16, width: 1248, ...ROW2, z: 220 },
-          "Quadro de Colaboradores (Sem registros de teste)",
+          { x: 228, width: 1192, ...ROW2, z: 220 },
+          "Diretório de Colaboradores (Sem registros de teste)",
           [
-            ["dColaboradores", "nome_completo", false],
-            ["dColaboradores", "area", false],
-            ["dColaboradores", "cargo", false],
-            ["dColaboradores", "tipo_funcionario", false],
-            ["dColaboradores", "local_trabalho", false],
-            ["dColaboradores", "status", false],
-            ["dColaboradores", "data_admissao", false]
+            ["dColaboradores", "nome_completo", "Nome Completo"],
+            ["dColaboradores", "area", "Área"],
+            ["dColaboradores", "cargo", "Cargo"],
+            ["dColaboradores", "tipo_funcionario", "Vínculo"],
+            ["dColaboradores", "local_trabalho", "Unidade"],
+            ["dColaboradores", "status", "Status"],
+            ["dColaboradores", "data_admissao", "Admissão"]
           ]
         )
       ]
@@ -679,13 +1018,12 @@ export function createZipUint8Array(fileMap) {
     const crc = crc32(dataBytes);
     const size = dataBytes.length;
 
-    // Local File Header (30 bytes + name)
     const lfh = new Uint8Array(30 + nameBytes.length);
     const lv = new DataView(lfh.buffer);
     lv.setUint32(0, 0x04034b50, true);
-    lv.setUint16(4, 20, true); // version needed
-    lv.setUint16(6, 0x0800, true); // UTF-8 filename flag
-    lv.setUint16(8, 0, true); // STORE (uncompressed)
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
     lv.setUint16(10, 0, true);
     lv.setUint16(12, 0x5421, true);
     lv.setUint32(14, crc, true);
@@ -695,7 +1033,6 @@ export function createZipUint8Array(fileMap) {
     lv.setUint16(28, 0, true);
     lfh.set(nameBytes, 30);
 
-    // Central Directory Header (46 bytes + name)
     const cdh = new Uint8Array(46 + nameBytes.length);
     const cv = new DataView(cdh.buffer);
     cv.setUint32(0, 0x02014b50, true);
@@ -777,7 +1114,7 @@ export function buildPbipFiles({ apiBaseUrl, token }) {
     "database TechControl_BI\n\tcompatibilityLevel: 1600\n";
 
   const fullTmdl = gerarScriptTMDL(apiBaseUrl, token);
-  const bodyLines = fullTmdl.split("\n").slice(1); // remove "createOrReplace"
+  const bodyLines = fullTmdl.split("\n").slice(1);
   const tableSections = [];
   const relLines = [];
   let curTable = null;
@@ -814,7 +1151,7 @@ export function buildPbipFiles({ apiBaseUrl, token }) {
   }
   files["TechControl_BI.SemanticModel/definition/relationships.tmdl"] = `${relLines.join("\n").trim()}\n`;
 
-  // 3. Report (PBIR)
+  // 3. Report (PBIR + Tema CRM customizado)
   putJson("TechControl_BI.Report/definition.pbir", {
     $schema: SCHEMA_PBIR,
     version: "4.0",
@@ -828,9 +1165,34 @@ export function buildPbipFiles({ apiBaseUrl, token }) {
     version: "2.0.0"
   });
 
+  putJson("TechControl_BI.Report/StaticResources/RegisteredResources/TechControl_CRM.json", buildCrmThemeJson());
+
   putJson("TechControl_BI.Report/definition/report.json", {
     $schema: SCHEMA_REPORT,
-    themeCollection: {},
+    themeCollection: {
+      customTheme: {
+        name: "TechControl_CRM",
+        reportVersionAtImport: {
+          visual: "2.5.0",
+          report: "3.1.0",
+          page: "2.0.0"
+        },
+        type: "RegisteredResources"
+      }
+    },
+    resourcePackages: [
+      {
+        name: "RegisteredResources",
+        type: "RegisteredResources",
+        items: [
+          {
+            name: "TechControl_CRM",
+            path: "TechControl_CRM.json",
+            type: "CustomTheme"
+          }
+        ]
+      }
+    ],
     settings: {
       useStylableVisualContainerHeader: true,
       exportDataMode: "AllowSummarized",
@@ -854,14 +1216,14 @@ export function buildPbipFiles({ apiBaseUrl, token }) {
       name: p.id,
       displayName: p.displayName,
       displayOption: "FitToPage",
-      height: 720,
-      width: 1280,
+      height: PAGE_H,
+      width: PAGE_W,
       objects: {
         background: [
           {
             properties: {
-              color: { solid: { color: { expr: { Literal: { Value: "'#F8FAFC'" } } } } },
-              transparency: { expr: { Literal: { Value: "0D" } } }
+              color: solidColor("#F1F5F9"),
+              transparency: lit("0D")
             }
           }
         ]
@@ -874,19 +1236,14 @@ export function buildPbipFiles({ apiBaseUrl, token }) {
   }
 
   files["LEIA-ME.txt"] = [
-    "TechControl BI — Projeto Power BI Pronto (.pbip)",
-    "================================================",
+    "TechControl BI — Projeto Power BI Pronto (.pbip · Layout CRM)",
+    "=============================================================",
     "",
-    "Como abrir com todas as 7 abas, graficos, relacionamentos e 38 medidas prontas:",
+    "Como abrir com todas as 7 abas, sidebar de navegacao, tema CRM e 38 medidas:",
     "1. Extraia TODO o conteudo deste arquivo .zip para uma pasta no seu computador.",
     "2. De dois cliques no arquivo: TechControl_BI.pbip",
     "3. No Power BI Desktop, clique em 'Atualizar' (aba Pagina Inicial).",
     "   Se pedir metodo de autenticacao para Web.Contents, escolha 'Anonimo' (o token ja vai na URL).",
-    "",
-    "Observacao sobre versao:",
-    "Se o seu Power BI Desktop pedir para ativar o formato PBIR, acesse:",
-    "Arquivo -> Opcoes e configuracoes -> Opcoes -> Recursos de visualizacao ->",
-    "marque 'Armazenar relatorios usando formato de relatorio aprimorado do Power BI (PBIR)' e reabra.",
     ""
   ].join("\r\n");
 
